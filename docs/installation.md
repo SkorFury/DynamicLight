@@ -2,7 +2,7 @@
 
 Download a package from [Releases](https://github.com/mskutin/DynamicLight/releases/latest). No GitHub sign-in or development tools are needed. Choose the `.exe` for Windows x64, the ARM64 or x64 `.dmg` for your Mac, or the x64 `.deb`/`.AppImage` for Linux. The source-code ZIP and tarball are not installable apps.
 
-Builds are unsigned previews. Windows may show SmartScreen; macOS may require approval in **System Settings → Privacy & Security** after you try to open the app. The installers do not disable OS security checks. macOS requires 13 or newer; Linux binaries target Ubuntu 24.04+ and screen sync needs X11. Windows ARM64/32-bit and Linux ARM64 do not currently have release packages.
+Builds are unsigned previews. Windows may show SmartScreen; macOS may require approval in **System Settings → Privacy & Security** after you try to open the app. The installers do not disable OS security checks. macOS requires 13 or newer; Linux binaries target Ubuntu 24.04+. Wayland screen sync requires an available desktop screen-share portal and PipeWire. Windows ARM64/32-bit and Linux ARM64 do not currently have release packages.
 
 ## From a terminal
 

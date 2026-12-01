@@ -277,7 +277,8 @@ function updateUI() {
   $("capture-help").textContent = ["screen", "blend"].includes(settings.mode)
     ? "Capture stays on this computer. " +
       (platform === "linux"
-        ? "Screen sync needs an X11 session; Wayland support is planned."
+        ? "On Wayland, select a display in the desktop screen-share prompt. " +
+          "Window capture and foreground-app rules require X11."
         : platform === "macos"
           ? "Allow Screen Recording in Privacy settings."
           : "Only edge colors are sent to your strip.")
@@ -463,7 +464,9 @@ async function refreshDisplays() {
   $("screen").replaceChildren();
   const primary = document.createElement("option");
   primary.value = "";
-  primary.textContent = "Primary display";
+  primary.textContent = screens.length
+    ? "Primary display"
+    : "Choose display when screen sync starts";
   $("screen").append(primary);
   for (const screen of screens) {
     const option = document.createElement("option");
@@ -472,6 +475,7 @@ async function refreshDisplays() {
     $("screen").append(option);
   }
   if (
+    screens.length &&
     settings.screenId &&
     !screens.some((screen) => screen.id === settings.screenId)
   ) {

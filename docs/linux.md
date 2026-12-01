@@ -5,7 +5,7 @@ Linux support is a preview. The downloadable x86-64 builds target **Ubuntu 24.04
 | Feature | Availability |
 | --- | --- |
 | Color and all five effects | X11 and Wayland desktops |
-| Screen sync | X11 only; choose Xorg/X11 at the login screen |
+| Screen sync | X11 and Wayland via the desktop screen-share portal |
 | Computer audio | PulseAudio, or PipeWire with `pipewire-pulse` |
 | Microphone | Default ALSA input; desktop audio routing may require `libasound2-plugins` |
 | Automatic lights off on suspend | systemd-logind; best effort if unavailable |
@@ -13,7 +13,7 @@ Linux support is a preview. The downloadable x86-64 builds target **Ubuntu 24.04
 | Display-only sleep | X11 DPMS; unavailable on Wayland |
 | Login startup | Opt-in, using desktop autostart |
 
-Wayland screen sync is not enabled yet. Other modes remain available. Closing the app window minimizes it, so you can reopen it even on desktops without tray icons.
+On Wayland, press Start and choose the display in the desktop's screen-share dialog. If offered, enable **Allow the application to do this without asking next time**; DynamicLight requests persistent portal consent and stores the portal's restore token only in local app data. The desktop can still require approval again if that permission is revoked or its portal does not support restoration. Screen sync uses the approved PipeWire stream and closes the portal session when capture stops. Display and rectangle capture are supported; application-window capture and foreground-app rules still require X11. Closing the app window minimizes it, so you can reopen it even on desktops without tray icons.
 
 ## Recommended: Debian package
 
@@ -47,7 +47,7 @@ The terminal installer instead names the installed file `~/.local/opt/dynamiclig
 ## If something does not work
 
 - **Cannot connect:** replug after installing the permission rule, close other strip controllers, and check that your controller is `1a86:fe07` using `lsusb`.
-- **Screen sync unavailable:** check your session with `echo "$XDG_SESSION_TYPE"`. Use X11 for screen sync; Wayland streaming support remains planned.
+- **Screen sync unavailable:** check your session with `echo "$XDG_SESSION_TYPE"`. On Wayland, make sure the desktop screen-share portal and PipeWire are running, then retry and approve the display in the prompt.
 - **Computer audio unavailable:** `pactl info` should connect to your desktop audio service and `parec --version` should work. Install `pulseaudio-utils` and enable your distribution's PulseAudio or `pipewire-pulse` service. Enable automatic capture resume to follow default-output changes, or click Retry after a change.
 - **No tray icon:** reopen the minimized app from the taskbar or applications menu. GNOME may require an AppIndicator extension to show tray icons, but the app does not require one.
 - **Lights stay on during suspend:** automatic sleep handling requires systemd-logind and permission for a delay inhibitor. Turn lights off manually if your desktop does not provide these.

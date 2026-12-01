@@ -19,7 +19,7 @@ Download a desktop package from [GitHub Releases](https://github.com/mskutin/Dyn
 | Mac with Intel | [x64 disk image](https://github.com/mskutin/DynamicLight/releases/latest/download/dynamiclight-desktop-macos-x64.dmg) |
 | Linux x64 | [Debian package](https://github.com/mskutin/DynamicLight/releases/latest/download/dynamiclight-desktop-linux-x64.deb) or [AppImage](https://github.com/mskutin/DynamicLight/releases/latest/download/dynamiclight-desktop-linux-x64.AppImage) |
 
-Packages are preview builds without Windows publisher signing or macOS notarization, so the OS may ask you to approve opening them. macOS requires 13 or newer. Linux targets Ubuntu 24.04+ and needs the [Linux dependency and USB setup](docs/linux.md); screen capture requires X11. Windows ARM64/32-bit and Linux ARM64 packages are not available.
+Packages are preview builds without Windows publisher signing or macOS notarization, so the OS may ask you to approve opening them. macOS requires 13 or newer. Linux targets Ubuntu 24.04+ and needs the [Linux dependency and USB setup](docs/linux.md). Windows ARM64/32-bit and Linux ARM64 packages are not available.
 
 ### From a terminal
 
@@ -130,7 +130,7 @@ DynamicLight supports the SyncLight-compatible **ROBOBLOQ USB controller (1A86:F
 
 Screen and audio processing stay on your computer. Local automation, phone access, game telemetry, and sensor control are optional. Phone controls cannot start capture or access captured content. Update checks contact GitHub; image palette imports are processed locally. Troubleshooting reports omit screen content, audio, paths, and identifiers, and optional local history can be cleared or disabled.
 
-Platform capabilities differ: Linux screen/window capture and foreground-app rules require X11; Wayland equivalents are unavailable. Protected video may produce black frames, and HDR colors can differ from the display. Windows selected-window capture requires Windows 10 1903 or newer. Physical Mac/Linux hardware, newer multi-strip/sensor features, lifecycle behavior, and screen-reader checks remain in the [validation checklist](docs/backlog-validation.md). Automated builds and tests do not establish hardware parity.
+Platform capabilities differ: Linux Wayland screen sync uses the desktop screen-share portal for display/rectangle capture; window capture and foreground-app rules require X11. Protected video may produce black frames, and HDR colors can differ from the display. Windows selected-window capture requires Windows 10 1903 or newer. Physical Mac/Linux hardware, newer multi-strip/sensor features, lifecycle behavior, and screen-reader checks remain in the [validation checklist](docs/backlog-validation.md). Automated builds and tests do not establish hardware parity.
 
 ## Documentation and development
 

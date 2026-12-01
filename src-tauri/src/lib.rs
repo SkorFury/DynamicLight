@@ -36,6 +36,8 @@ mod sharing;
 mod studio;
 mod tray;
 mod updates;
+#[cfg(target_os = "linux")]
+mod wayland_capture;
 
 use engine::{Action, Handle, Snapshot};
 use std::sync::{

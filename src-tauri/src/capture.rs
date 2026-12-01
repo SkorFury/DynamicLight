@@ -69,7 +69,10 @@ pub fn window_preview(source: crate::capture_source::Source) -> Result<WindowPre
     }
 }
 pub fn screens() -> Result<Vec<Screen>, String> {
-    check_session()?;
+    #[cfg(target_os = "linux")]
+    if crate::linux::wayland() {
+        return Ok(Vec::new());
+    }
     Monitor::all()
         .map_err(|e| e.to_string())?
         .iter()
@@ -93,6 +96,19 @@ pub fn screens() -> Result<Vec<Screen>, String> {
 }
 /// Re-enumerate instead of trusting cached monitor handles after docking/resolution changes.
 pub fn source_signature(settings: &Settings) -> Result<String, String> {
+    #[cfg(target_os = "linux")]
+    if crate::linux::wayland() {
+        if matches!(
+            settings.capture_source,
+            crate::capture_source::Source::Window { .. }
+        ) {
+            return Err("Application-window capture is unavailable on Wayland. Choose a display or rectangle instead.".into());
+        }
+        return Ok(format!(
+            "wayland:{}",
+            serde_json::to_string(&settings.capture_source).map_err(|e| e.to_string())?
+        ));
+    }
     if matches!(
         settings.capture_source,
         crate::capture_source::Source::Window { .. }
@@ -104,8 +120,8 @@ pub fn source_signature(settings: &Settings) -> Result<String, String> {
             display_aspect(&settings.screen_id)?
         ));
     }
-    let id = settings.screen_id.as_str();
     check_session()?;
+    let id = settings.screen_id.as_str();
     let all = Monitor::all().map_err(|e| e.to_string())?;
     let monitor = if id.is_empty() {
         all.iter()
@@ -127,6 +143,11 @@ pub fn source_signature(settings: &Settings) -> Result<String, String> {
 }
 enum Capture {
     Display(Box<DisplayCapture>),
+    #[cfg(target_os = "linux")]
+    Wayland {
+        capture: Box<crate::wayland_capture::WaylandCapture>,
+        crop: lighting::Crop,
+    },
     Window {
         window: xcap::Window,
         pid: u32,
@@ -142,8 +163,25 @@ pub struct ScreenCapture {
     pub dimensions: (u32, u32),
 }
 impl ScreenCapture {
-    pub fn start(settings: &Settings) -> Result<Self, String> {
-        check_session()?;
+    pub fn start(settings: &Settings, settings_path: &std::path::Path) -> Result<Self, String> {
+        #[cfg(target_os = "linux")]
+        if crate::linux::wayland() {
+            if matches!(
+                settings.capture_source,
+                crate::capture_source::Source::Window { .. }
+            ) {
+                return Err("Application-window capture is unavailable on Wayland. Choose a display or rectangle instead.".into());
+            }
+            let capture = crate::wayland_capture::WaylandCapture::start(settings_path)?;
+            let dimensions = capture.dimensions()?;
+            return Ok(Self {
+                dimensions,
+                inner: Capture::Wayland {
+                    capture: Box::new(capture),
+                    crop: lighting::Crop::default(),
+                },
+            });
+        }
         if matches!(
             settings.capture_source,
             crate::capture_source::Source::Window { .. }
@@ -180,6 +218,13 @@ impl ScreenCapture {
             Capture::Display(display) => {
                 let colors = display.colors(settings)?;
                 self.dimensions = display.dimensions;
+                Ok(colors)
+            }
+            #[cfg(target_os = "linux")]
+            Capture::Wayland { capture, crop } => {
+                let (colors, dimensions) =
+                    capture.colors(settings, &settings.capture_source, crop)?;
+                self.dimensions = dimensions;
                 Ok(colors)
             }
             Capture::Window {
@@ -242,7 +287,6 @@ impl DisplayCapture {
     pub fn start(settings: &Settings) -> Result<Self, String> {
         let id = settings.screen_id.as_str();
         let region = settings.capture_source.clone();
-        check_session()?;
         let all = Monitor::all().map_err(|e| e.to_string())?;
         let monitor = if id.is_empty() {
             all.iter()
@@ -381,9 +425,7 @@ fn display_aspect(id: &str) -> Result<f32, String> {
 pub(crate) fn check_session() -> Result<(), String> {
     #[cfg(target_os = "linux")]
     if crate::linux::wayland() {
-        // xcap's still-image Wayland fallback may write screenshots to disk or
-        // ask repeatedly. Do not use it for continuous private screen sampling.
-        return Err("Screen sync currently needs an X11 session. Log in with Xorg/X11, or use Solid color, Music, or Color flow on Wayland.".into());
+        return Err("Application-window capture and foreground-app rules are unavailable on Wayland. Use full-display or rectangle screen sync instead.".into());
     }
     Ok(())
 }
@@ -394,7 +436,9 @@ mod tests {
     #[test]
     #[ignore = "requires an X11 display; CI supplies Xvfb"]
     fn x11_capture_samples_display() {
-        let mut capture = ScreenCapture::start(&Settings::default()).unwrap();
+        let mut capture =
+            ScreenCapture::start(&Settings::default(), std::path::Path::new("settings.json"))
+                .unwrap();
         let settings = Settings::default();
         let colors = capture.colors(&settings).unwrap();
         assert_eq!(colors.len(), settings.count);

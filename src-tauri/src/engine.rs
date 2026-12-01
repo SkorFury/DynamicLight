@@ -601,7 +601,7 @@ impl Engine {
         self.state.error.clear();
         match self.state.settings.mode.as_str() {
             "blend" => {
-                let screen = ScreenCapture::start(&self.state.settings);
+                let screen = ScreenCapture::start(&self.state.settings, &self.path);
                 let audio = Audio::start(self.state.settings.audio_source == "system");
                 let errors: Vec<_> = [screen.as_ref().err(), audio.as_ref().err()]
                     .into_iter()
@@ -620,7 +620,7 @@ impl Engine {
                     );
                 }
             }
-            "screen" => self.screen = Some(ScreenCapture::start(&self.state.settings)?),
+            "screen" => self.screen = Some(ScreenCapture::start(&self.state.settings, &self.path)?),
             "music" => {
                 self.audio = Some(Audio::start(self.state.settings.audio_source == "system")?)
             }
@@ -1342,7 +1342,7 @@ impl Engine {
             self.capture_retry = Instant::now();
             if crate::platform::check_capture_permission(&self.state.settings).is_ok() {
                 if self.screen.is_none() {
-                    self.screen = ScreenCapture::start(&self.state.settings).ok();
+                    self.screen = ScreenCapture::start(&self.state.settings, &self.path).ok();
                 }
                 if self.audio.is_none() {
                     self.audio = Audio::start(self.state.settings.audio_source == "system").ok();
