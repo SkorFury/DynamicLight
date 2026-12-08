@@ -302,6 +302,15 @@ pub fn run() {
                 handle.system_event(lifecycle::SystemEvent::Warning(e), false);
                 handle.system_event(lifecycle::SystemEvent::Ready, false);
             }
+            #[cfg(target_os = "linux")]
+            if let Err(e) = linux::watch_shutdown(app.handle().clone(), handle.clone()) {
+                handle.system_event(
+                    lifecycle::SystemEvent::Warning(format!(
+                        "Automatic application shutdown handling unavailable: {e}"
+                    )),
+                    false,
+                );
+            }
             app.manage(handle);
             if let Err(e) = app.handle().plugin(tauri_plugin_global_shortcut::Builder::new().build()) {
                 app.state::<Handle>().system_event(lifecycle::SystemEvent::Warning(format!("Global shortcuts unavailable: {e}. Profiles can still be selected in the app or tray.")), false);
@@ -347,17 +356,15 @@ pub fn run() {
                     preview.0.store(*focused, Ordering::Relaxed);
                 }
             }
-            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+            if let tauri::WindowEvent::CloseRequested { api: _api, .. } = event {
                 if let Some(preview) = window.try_state::<Preview>() {
                     preview.0.store(false, Ordering::Relaxed);
                 }
-                api.prevent_close();
-                // GNOME and some other Linux desktops have no tray host.
-                // Keep a taskbar entry so the window is always recoverable.
-                #[cfg(target_os = "linux")]
-                let _ = window.minimize();
                 #[cfg(not(target_os = "linux"))]
-                let _ = window.hide();
+                {
+                    _api.prevent_close();
+                    let _ = window.hide();
+                }
             }
         })
         .build(tauri::generate_context!())
@@ -378,6 +385,14 @@ pub fn run() {
                 api.prevent_exit();
                 let handle = app.state::<Handle>().inner().clone();
                 let app = app.clone();
+                #[cfg(target_os = "linux")]
+                {
+                    let timeout_app = app.clone();
+                    std::thread::spawn(move || {
+                        std::thread::sleep(std::time::Duration::from_secs(5));
+                        timeout_app.exit(0);
+                    });
+                }
                 tauri::async_runtime::spawn_blocking(move || {
                     let _ = handle.request(Action::Shutdown);
                     #[cfg(target_os = "linux")]

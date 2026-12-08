@@ -13,7 +13,9 @@ Linux support is a preview. The downloadable x86-64 builds target **Ubuntu 24.04
 | Display-only sleep | X11 DPMS; unavailable on Wayland |
 | Login startup | Opt-in, using desktop autostart |
 
-On Wayland, press Start and choose the display in the desktop's screen-share dialog. If offered, enable **Allow the application to do this without asking next time**; DynamicLight requests persistent portal consent and stores the portal's restore token only in local app data. The desktop can still require approval again if that permission is revoked or its portal does not support restoration. Screen sync uses the approved PipeWire stream and closes the portal session when capture stops. Display and rectangle capture are supported; application-window capture and foreground-app rules still require X11. Closing the app window minimizes it, so you can reopen it even on desktops without tray icons.
+On Wayland, press Start and choose the display in the desktop's screen-share dialog. If offered, enable **Allow the application to do this without asking next time**; DynamicLight requests persistent portal consent and stores the portal's restore token only in local app data. The desktop can still require approval again if that permission is revoked or its portal does not support restoration. Screen sync uses the approved PipeWire stream and closes the portal session when capture stops. Display and rectangle capture are supported; application-window capture and foreground-app rules still require X11. On Linux, closing the main window exits DynamicLight and stops lighting.
+
+During system shutdown, DynamicLight also listens for logind's shutdown signal and exits through its normal cleanup path. If USB/device cleanup hangs, it allows up to five seconds before exiting so it cannot hold up system shutdown indefinitely.
 
 ## Recommended: Debian package
 

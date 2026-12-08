@@ -123,6 +123,45 @@ pub fn watch_power(handle: Handle) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     Ok(())
 }
+
+pub fn watch_shutdown(app: tauri::AppHandle, handle: Handle) -> Result<(), String> {
+    thread::Builder::new()
+        .name("login1-shutdown".into())
+        .spawn(move || {
+            if let Err(error) = watch_login1_shutdown(app) {
+                handle.system_event(
+                    SystemEvent::Warning(format!(
+                        "Automatic application shutdown handling unavailable: {error}"
+                    )),
+                    false,
+                );
+            }
+        })
+        .map_err(|error| error.to_string())?;
+    Ok(())
+}
+
+fn watch_login1_shutdown(app: tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+    use zbus::blocking::{Connection, Proxy};
+
+    let connection = Connection::system()?;
+    let proxy = Proxy::new(
+        &connection,
+        "org.freedesktop.login1",
+        "/org/freedesktop/login1",
+        "org.freedesktop.login1.Manager",
+    )?;
+    let mut signals = proxy.receive_signal("PrepareForShutdown")?;
+    for signal in &mut signals {
+        let (shutting_down,): (bool,) = signal.body().deserialize()?;
+        if shutting_down {
+            app.exit(0);
+            return Ok(());
+        }
+    }
+    Ok(())
+}
+
 fn watch_audio_devices(handle: Handle) {
     use std::io::{BufRead, BufReader};
     while !WATCH_STOP.load(Ordering::SeqCst) {

@@ -698,7 +698,7 @@ async function init() {
   await LightUI.version();
   if (platform === "linux")
     $("close-behavior").textContent =
-      "Closing the window minimizes it and keeps lighting running. Use Quit to exit.";
+      "Closing the window exits DynamicLight and stops lighting.";
   await window.__TAURI__.event.listen("lighting", (event) =>
     renderRuntime(event.payload),
   );
